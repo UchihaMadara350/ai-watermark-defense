@@ -16,3 +16,9 @@ class EmbedConfig:
 
     # Fraction of available blocks used for embedding.
     density: float = 0.125
+
+    # Optional JPEG quantization table.
+    #
+    # When supplied, embedding strength is derived from the
+    # quantization values of the selected DCT coefficients.
+    quantization_table: tuple[tuple[float, ...], ...] | None = None

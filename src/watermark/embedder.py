@@ -17,6 +17,30 @@ def _validate_config(config: EmbedConfig) -> None:
     if config.alpha <= 0:
         raise ValueError("alpha must be positive.")
 
+    if config.quantization_table is not None:
+        table = np.asarray(
+            config.quantization_table,
+            dtype=np.float32,
+        )
+
+        if table.shape != (
+            config.block_size,
+            config.block_size,
+        ):
+            raise ValueError(
+                "quantization_table must match block_size."
+            )
+
+        if not np.all(np.isfinite(table)):
+            raise ValueError(
+                "quantization_table must contain finite values."
+            )
+
+        if np.any(table <= 0):
+            raise ValueError(
+                "quantization_table values must be positive."
+            )
+
     for coefficient in (
         config.coefficient_a,
         config.coefficient_b,
@@ -125,6 +149,17 @@ def _estimate_strength(
     magnitude_b = abs(
         float(coefficients[config.coefficient_b])
     )
+
+    if config.quantization_table is not None:
+        table = np.asarray(
+            config.quantization_table,
+            dtype=np.float32,
+        )
+
+        return config.alpha * max(
+            float(table[config.coefficient_a]),
+            float(table[config.coefficient_b]),
+        )
 
     local_scale = max(
         magnitude_a,

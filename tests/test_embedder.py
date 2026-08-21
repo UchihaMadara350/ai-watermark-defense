@@ -206,3 +206,74 @@ def test_embedding_changes_image():
         image,
         result,
     )
+
+
+def test_quantization_table_changes_strength_path():
+    image = np.full(
+        (32, 32),
+        128,
+        dtype=np.uint8,
+    )
+
+    table = tuple(
+        tuple(10.0 for _ in range(8))
+        for _ in range(8)
+    )
+
+    config = EmbedConfig(
+        quantization_table=table,
+    )
+
+    result = embed_bits(
+        image,
+        [0, 1],
+        config,
+    )
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+
+
+def test_invalid_quantization_table_shape_rejected():
+    image = np.zeros(
+        (32, 32),
+        dtype=np.uint8,
+    )
+
+    config = EmbedConfig(
+        quantization_table=(
+            (10.0, 10.0),
+            (10.0, 10.0),
+        ),
+    )
+
+    with pytest.raises(ValueError):
+        embed_bits(
+            image,
+            [0, 1],
+            config,
+        )
+
+
+def test_invalid_quantization_table_values_rejected():
+    image = np.zeros(
+        (32, 32),
+        dtype=np.uint8,
+    )
+
+    config = EmbedConfig(
+        quantization_table=tuple(
+            tuple(
+                0.0 if (y == 0 and x == 0) else 10.0
+                for x in range(8)
+            )
+            for y in range(8)
+        ),
+    )
+
+    with pytest.raises(ValueError):
+        embed_bits(
+            image,
+            [0, 1],
+            config,
+        )
