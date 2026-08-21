@@ -1,26 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
-from watermark.adaptive import BlockCandidate, select_blocks
+from watermark.config import EmbedConfig
 from watermark.dct import dct2, idct2
-
-
-@dataclass(frozen=True)
-class EmbedConfig:
-    """Configuration for DCT watermark embedding."""
-
-    block_size: int = 8
-    coefficient_a: tuple[int, int] = (1, 5)
-    coefficient_b: tuple[int, int] = (1, 1)
-
-    # Multiplier used with the local quantization estimate.
-    alpha: float = 2.10
-
-    # Fraction of available blocks used for embedding.
-    density: float = 0.125
+from watermark.plan import EmbeddingPlan, create_plan
 
 
 def _validate_config(config: EmbedConfig) -> None:
@@ -128,7 +112,6 @@ def _estimate_strength(
     Estimate a local quantization-aware embedding strength.
 
     This is an initial approximation of JPEG quantization behavior.
-    It intentionally remains simple so the model can be improved later.
     """
 
     coefficients = dct2(
@@ -156,11 +139,20 @@ def embed_bits(
     image: np.ndarray,
     bits: list[int],
     config: EmbedConfig | None = None,
-) -> np.ndarray:
+    plan: EmbeddingPlan | None = None,
+    return_plan: bool = False,
+) -> np.ndarray | tuple[np.ndarray, EmbeddingPlan]:
     """
     Embed a sequence of bits into an image.
 
-    Bits are distributed cyclically across the selected adaptive blocks.
+    A plan created from the original image freezes the adaptive
+    block positions. The same plan can then be supplied to extraction.
+
+    By default this returns only the watermarked image, preserving the
+    original API.
+
+    If return_plan=True, returns:
+        (watermarked_image, embedding_plan)
     """
 
     if config is None:
@@ -177,6 +169,28 @@ def embed_bits(
             "bits must contain only 0 or 1."
         )
 
+    if plan is None:
+        plan = create_plan(
+            image,
+            config,
+        )
+    elif plan.config != config:
+        raise ValueError(
+            "plan configuration does not match config."
+        )
+
+    if not plan.blocks:
+        raise ValueError(
+            "embedding plan contains no blocks."
+        )
+
+    if len(bits) > plan.capacity:
+        raise ValueError(
+            f"Payload contains {len(bits)} bits, "
+            f"but the embedding plan has only "
+            f"{plan.capacity} positions."
+        )
+
     result = image.astype(
         np.float32,
         copy=True,
@@ -187,26 +201,7 @@ def embed_bits(
     else:
         channel = result[:, :, 0]
 
-    candidates = select_blocks(
-        channel,
-        count=max(
-            1,
-            int(
-                (
-                    channel.shape[0]
-                    // config.block_size
-                )
-                * (
-                    channel.shape[1]
-                    // config.block_size
-                )
-                * config.density
-            ),
-        ),
-        block_size=config.block_size,
-    )
-
-    for index, candidate in enumerate(candidates):
+    for index, candidate in enumerate(plan.blocks):
         bit = bits[index % len(bits)]
 
         y = candidate.y
@@ -224,7 +219,7 @@ def embed_bits(
 
         channel[
             y:y + config.block_size,
-            x:x + config.block_size,
+            x:x + config.block_size
         ] = _embed_bit(
             block,
             bit,
@@ -233,11 +228,16 @@ def embed_bits(
             config.coefficient_b,
         )
 
-    return np.clip(
+    watermarked = np.clip(
         result,
         0,
         255,
     ).astype(np.uint8)
+
+    if return_plan:
+        return watermarked, plan
+
+    return watermarked
 
 
 def embed_bit(
