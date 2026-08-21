@@ -1,2 +1,37 @@
-# ai-watermark-defense
-watermark resistance against various attacks.
+# AI Watermark Defense
+
+Research and development project for protecting AI-generated images
+against unauthorized watermark removal, tampering, and AI-based
+reconstruction.
+
+## Architecture
+
+- `src/` — reusable production implementation
+- `tests/` — correctness and regression tests
+- `experiments/` — research experiments and benchmarks
+- `notebooks/` — GPU/Colab research notebooks
+- `scripts/` — utility and automation scripts
+- `data/input/` — local test inputs
+- `data/output/` — generated experiment outputs
+- `data/attacks/` — generated attack outputs
+
+## Research Layers
+
+1. Visible branding
+2. Robust invisible watermarking
+3. Error correction and redundancy
+4. Cryptographic image binding
+5. Semantic/image-dependent binding
+6. Tamper detection
+7. AI-removal resistance
+8. Adversarial watermark protection
+9. Watermark-vaccine research
+10. Provenance and authenticity
+
+## Development Principle
+
+Experiments measure hypotheses.
+
+Tests verify implementations.
+
+Production code lives in `src/`.
