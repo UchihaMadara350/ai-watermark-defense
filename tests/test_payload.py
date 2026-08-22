@@ -1,6 +1,10 @@
 import pytest
 
-from watermark.payload import encode_payload, decode_payload
+from watermark.payload import (
+    encode_payload,
+    decode_payload,
+    recover_repeated_bits,
+)
 
 
 def test_payload_round_trip():
@@ -55,3 +59,34 @@ def test_payload_rejects_empty_payload():
             b"",
             parity_symbols=16,
         )
+
+
+def test_recover_repeated_bits_uses_cyclic_layout():
+    original = [1, 0, 1, 1]
+
+    repeated = []
+
+    for _ in range(5):
+        repeated.extend(original)
+
+    corrupted = repeated.copy()
+
+    # Two errors in the observations of each payload bit.
+    corrupted[0] = 0
+    corrupted[4] = 0
+
+    corrupted[1] = 1
+    corrupted[5] = 1
+
+    corrupted[2] = 0
+    corrupted[6] = 0
+
+    corrupted[3] = 0
+    corrupted[7] = 0
+
+    recovered = recover_repeated_bits(
+        corrupted,
+        payload_bit_count=len(original),
+    )
+
+    assert recovered == original

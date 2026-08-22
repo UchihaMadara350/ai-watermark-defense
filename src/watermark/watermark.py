@@ -5,7 +5,11 @@ import numpy as np
 from watermark.config import EmbedConfig
 from watermark.embedder import embed_bits
 from watermark.extractor import extract_bits
-from watermark.payload import encode_payload, decode_payload
+from watermark.payload import (
+    encode_payload,
+    decode_payload,
+    recover_repeated_bits,
+)
 from watermark.plan import EmbeddingPlan
 
 
@@ -55,11 +59,23 @@ def extract_payload(
     protected_size = payload_size + parity_symbols
     bit_count = protected_size * 8
 
-    bits = extract_bits(
+    if bit_count > plan.capacity:
+        raise ValueError(
+            f"Protected payload requires {bit_count} bits, "
+            f"but the plan has only {plan.capacity} "
+            "embedding positions."
+        )
+
+    observations = extract_bits(
         image,
-        bit_count,
+        plan.capacity,
         config=plan.config,
         plan=plan,
+    )
+
+    bits = recover_repeated_bits(
+        observations,
+        payload_bit_count=bit_count,
     )
 
     return decode_payload(
