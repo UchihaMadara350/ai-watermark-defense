@@ -1,4 +1,4 @@
-# AI Watermark Defense
+# AI Watermark Defense — Protecting AI-Generated Images from Watermark Removal
 
 Research and development project for protecting AI-generated images
 against unauthorized watermark removal, tampering, and AI-based
@@ -35,3 +35,11 @@ Experiments measure hypotheses.
 Tests verify implementations.
 
 Production code lives in `src/`.
+
+## Author
+
+Built by [Rishi Bapna](https://my-portfolio-nine-eta-65.vercel.app).
+
+---
+
+⭐ **Star this repo if it helped you** — it helps others find free, private, no-signup tools.
